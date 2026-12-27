@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: promptgate
+      POSTGRES_USER: ${PROMPTGATE_DB_USER:?Set PROMPTGATE_DB_USER in .env}
+      POSTGRES_PASSWORD: ${PROMPTGATE_DB_PASSWORD:?Set PROMPTGATE_DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - database
+    healthcheck:
+      # TCP excludes the temporary socket-only server used during initialization.
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 10s
+
+  promptgate:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      PROMPTGATE_DB_URL: jdbc:postgresql://db:5432/promptgate
+      PROMPTGATE_DB_USER: ${PROMPTGATE_DB_USER:?Set PROMPTGATE_DB_USER in .env}
+      PROMPTGATE_DB_PASSWORD: ${PROMPTGATE_DB_PASSWORD:?Set PROMPTGATE_DB_PASSWORD in .env}
+      # Only forward a key deliberately supplied for this container.
+      GROQ_API_KEY: ${PROMPTGATE_CONTAINER_GROQ_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      GROQ_PACING_MS: ${GROQ_PACING_MS:-2200}
+      GROQ_MAX_REQUESTS: ${GROQ_MAX_REQUESTS:-20}
+      GROQ_MAX_TOKENS: ${GROQ_MAX_TOKENS:-12000}
+    ports:
+      - "127.0.0.1:${PROMPTGATE_PORT:-8080}:8080"
+    networks:
+      - default
+      - database
+    healthcheck:
+      # Check Spring and a read-only JDBC operation after Flyway startup.
+      test: ["CMD-SHELL", "curl -fsS --max-time 3 http://127.0.0.1:8080/api/health >/dev/null && curl -fsS --max-time 3 'http://127.0.0.1:8080/api/runs?limit=1' >/dev/null"]
+      interval: 10s
+      timeout: 7s
+      retries: 8
+      start_period: 45s
+
+networks:
+  default: {}
+  database:
+    internal: true
+
+volumes:
+  postgres_data: {}

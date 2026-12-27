@@ -1,0 +1,55 @@
+#builder { padding-bottom: 48px }
+#builder-fields { display: block; background: none; min-width: 0; border: 0; padding: 0 }
+.builder-tools, .suite-bar, .builder-row, .builder-heading {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.suite-bar, .builder-grid > * {
+  min-width: 0; padding: 22px; background: white; border: 1px solid var(--line); border-radius: 16px;
+}
+.suite-bar { align-items: end; gap: 16px }
+.run-custom { margin-top: 18px; align-items: center }
+.builder-grid { display: grid; grid-template-columns: minmax(220px, 26%) minmax(0,1fr); gap: 18px; align-items: start }
+.builder-grid button { color: var(--blue); min-height: 34px; font-size: 14px }
+#builder button:disabled { cursor: not-allowed; opacity: .48 }
+#builder-fields label {
+  display: block; text-align: left; min-width: 0; flex: 1 1 160px; font-size: 13px; font-weight: 600; color: #445676;
+}
+#builder-fields :is(input:not([type=checkbox]), textarea, select) {
+  display: block; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; margin-top: 5px; width: 100%;
+  color: #142039; border: 1px solid #cad4e4; border-radius: 8px; padding: 8px 10px; height: 41px;
+}
+#builder-fields select { appearance: auto }
+#builder-fields textarea { resize: vertical; min-height: 68px }
+#builder-fields input[type=checkbox] { accent-color: var(--blue); vertical-align: middle }
+#builder-status { padding: 12px 4px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere }
+#builder-status.problem { color: #ac1934 }
+.builder-heading, .builder-row:has(h3) { justify-content: space-between }
+#scenario-list { margin: 12px 0; display: grid; gap: 5px; grid-template-columns: minmax(0,1fr) }
+#scenario-list button { padding: 10px 12px; text-align: left; color: var(--muted); border-radius: 8px; overflow-wrap: anywhere }
+#scenario-list button[aria-current], #scenario-list button:hover { background: #edf2ff; color: var(--blue) }
+#reuse { border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px }
+#reuse label { margin: 12px 0 }
+#editor h3 { font-size: 16px; margin: 0; color: #182b50; letter-spacing: normal; text-transform: none }
+#editor small, #editor p { display: block; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere }
+#editor .snapshot { margin: 16px 0; border-top: 1px solid var(--line); padding-top: 12px }
+#editor .builder-row { align-items: end; margin-bottom: 10px }
+#editor .snapshot label { flex-basis: 92px }
+#editor .custom-step { padding: 14px 18px 20px; margin: 12px 0; background: #f5f8ff; border: 1px solid #dae4ff; border-radius: 12px }
+#editor .custom-step > label { margin: 12px 0 0 }
+#editor .custom-step > .builder-row { margin-top: 10px }
+#editor .custom-step > .builder-row:first-child { margin: 0 }
+#consent-summary { white-space: pre-wrap; max-height: 45vh; overflow: auto; overflow-wrap: anywhere }
+.saved-head a { color: white }
+.saved-row, .saved-head, #custom-report .toolbar { overflow-wrap: anywhere }
+.legend span:nth-child(3)::before { color: #c7abff }
+.legend span:nth-child(4)::before { color: #90caff }
+@media (max-width: 860px) {
+  .builder-grid { grid-template-columns: minmax(0,1fr) }
+  .suite-bar, .builder-grid > * { padding: 15px }
+  .bar { flex-wrap: wrap; height: auto; padding-top: 10px }
+  .wordmark { margin-right: auto }
+  nav { order: 4; width: 100%; height: 42px; gap: 14px; font-size: 14px }
+}
+@media (max-width: 380px) {
+  nav { gap: 9px; font-size: 12px }
+}

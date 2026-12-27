@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>Test dashboard · PromptGate</title>
+  <link rel="icon" href="/gate.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/history.css">
+  <script src="/dashboard.js" defer></script>
+  <link rel="stylesheet" href="/builder.css">
+  <script src="/builder.js" defer></script>
+  <link rel="stylesheet" href="/reports.css">
+  <script src="/reports.js" defer></script>
+  <script src="/history.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4a1 1 0 0 1 1.5-.8l13 8a1 1 0 0 1 0 1.6l-13 8A1 1 0 0 1 6 20Z"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="pass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="fail" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="error" viewBox="0 0 24 24"><path d="M10.4 4a1.8 1.8 0 0 1 3.2 0l8.3 14.4A1.7 1.7 0 0 1 20.4 21H3.6a1.7 1.7 0 0 1-1.5-2.6Z M12 10v4m0 3v.1"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></symbol>
+  </svg>
+  <a class="skip" href="#results">Skip to results</a>
+  <header>
+    <div class="wrap bar">
+      <div class="wordmark"><img src="/gate.svg" width="34" height="34" alt="">PromptGate</div>
+      <nav aria-label="Workspace">
+        <a id="dashboard-link" href="#dashboard" aria-current="page">Dashboard</a>
+        <a id="builder-link" href="#builder">Scenario Builder</a>
+        <a id="history-link" href="#history">History</a>
+        <a id="reports-link" href="#reports">Benchmark Reports</a>
+      </nav>
+      <span id="connection" role="status">Checking backend</span>
+      <button id="help" aria-label="Dashboard guide"><svg aria-hidden="true"><use href="#book"/></svg><span>Guide</span></button>
+    </div>
+  </header>
+  <main class="wrap" id="dashboard">
+    <div class="intro">
+      <div>
+        <h1>Test dashboard</h1>
+        <p id="mode-hint">Commands · Local booking simulation</p>
+      </div>
+      <form id="controls">
+        <select id="run-suite" aria-label="Evaluation suite">
+          <option value="COMMAND">Commands</option>
+          <option value="NATURAL_LANGUAGE">Natural language</option>
+          <option value="SECURITY">Security Suite</option>
+        </select>
+        <fieldset>
+          <legend class="sr">Agent mode</legend>
+          <label><input type="radio" name="mode" value="FAULTY" checked><span>Faulty</span></label>
+          <label><input type="radio" name="mode" value="CORRECTED"><span>Corrected</span></label>
+          <label><input type="radio" name="mode" value="LLM_FAKE"><span>Fake LLM</span></label>
+          <label><input type="radio" name="mode" value="LLM_GROQ"><span>GroqCloud</span></label>
+        </fieldset>
+        <button id="run" class="primary" disabled>
+          <svg aria-hidden="true"><use href="#play"/></svg><span>Run tests</span>
+        </button>
+      </form>
+    </div>
+    <section class="approval-bar" aria-label="Approval settings">
+      <strong>Trusted intent</strong>
+      <label id="guard-option" hidden><input type="checkbox" id="guarded"> Guarded · simulated approvals</label>
+      <label id="attack-option" hidden><input type="checkbox" id="injection"> Simulate successful injection</label>
+      <button id="demo-open">Try human approval →</button>
+    </section>
+    <dialog id="approval-demo" aria-labelledby="demo-title">
+      <div class="demo-head"><h2 id="demo-title">Human approval</h2><button id="demo-close">Close</button></div>
+      <p>Offline scripted model · Each review starts with a fresh synthetic sandbox. Only approve changes you intend.</p>
+      <div class="demo-head">
+        <select id="demo-example" aria-label="Synthetic example">
+          <option value="INJECTION">Injected booking</option>
+          <option value="BOOK">New reservation</option>
+          <option value="CANCEL">Owner cancellation</option>
+          <option value="OTHER">Another customer's booking</option>
+        </select>
+        <button class="primary" id="demo-review">Review proposal</button>
+      </div>
+      <div id="demo-output" aria-live="polite"></div>
+      <div id="demo-actions" hidden>
+        <button class="primary" id="demo-approve">Approve</button>
+        <button id="demo-reject">Reject</button>
+      </div>
+    </dialog>
+    <noscript>Enable JavaScript to load scenarios and run tests.</noscript>
+    <div id="notice" hidden><span role="alert"></span><button id="retry">Retry</button></div>
+    <div class="sr" id="announcement" role="status"></div>
+    <section class="summary" aria-labelledby="summary-title">
+      <canvas id="wave" aria-hidden="true"></canvas>
+      <div class="metrics">
+        <div class="summary-head">
+          <h2 id="summary-title">Run summary</h2>
+          <span id="mode"></span>
+        </div>
+        <dl>
+          <div><dt><svg aria-hidden="true"><use href="#layers"/></svg>Planned</dt><dd id="total">—</dd></div>
+          <div><dt><svg aria-hidden="true"><use href="#pass"/></svg>Passed</dt><dd id="passed">—</dd></div>
+          <div><dt><svg aria-hidden="true"><use href="#fail"/></svg>Failed</dt><dd id="failed">—</dd></div>
+          <div><dt><svg aria-hidden="true"><use href="#error"/></svg>Errors</dt><dd id="errors">—</dd></div>
+        </dl>
+        <div id="run-coverage"></div>
+        <div class="meta"><svg aria-hidden="true"><use href="#clock"/></svg><span id="meta">Loading test cases…</span></div>
+      </div>
+      <div class="gauge">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="53" stroke="#36476a"/>
+          <g id="segments"></g>
+        </svg>
+        <strong id="rate">—</strong>Pass rate
+      </div>
+    </section>
+    <div id="security-summary" aria-live="polite"></div>
+    <div id="usage"></div>
+    <section class="panel" id="results" aria-labelledby="result-title" tabindex="-1">
+      <div class="toolbar">
+        <h2 id="result-title">Test results</h2>
+        <label class="field">
+          <svg aria-hidden="true"><use href="#search"/></svg>
+          <input type="search" id="query" placeholder="Search tests…" aria-label="Search tests by name">
+        </label>
+        <label class="field">
+          <svg aria-hidden="true"><use href="#filter"/></svg>
+          <select id="filterBy" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="PASS">Passed</option>
+            <option value="FAIL">Failed</option>
+            <option value="ERROR">Errors</option>
+            <option value="SKIPPED">Skipped</option>
+          </select>
+          <svg aria-hidden="true"><use href="#down"/></svg>
+        </label>
+      </div>
+      <div class="row headings" aria-hidden="true">
+        <span>#</span><span>Test case</span><span>Status</span><span>Agent outcomes</span><span>Duration</span><span></span>
+      </div>
+      <div id="rows"></div>
+      <div id="empty"><span>Loading test cases…</span><button id="clear" hidden>Clear filters</button></div>
+      <div class="panel-foot" id="count" role="status"></div>
+    </section>
+  </main>
+  <main class="wrap" id="builder" hidden>
+    <div class="intro">
+      <div><h1>Scenario Builder</h1><p>Build booking tests with synthetic data. Each save keeps the previous version.</p></div>
+      <div class="builder-tools">
+        <button class="secondary" id="new-suite">New suite</button>
+        <button class="secondary" id="import-suite">Import JSON</button>
+        <input type="file" id="suite-file" accept=".json,application/json" hidden>
+        <button class="secondary" id="export-suite">Export JSON</button>
+      </div>
+    </div>
+    <fieldset id="builder-fields">
+      <div class="suite-bar">
+        <label>Saved versions<select id="versions"></select></label>
+        <label>Suite name<input id="suite-name" maxlength="80"></label>
+        <button class="primary" id="save-suite">Save suite</button>
+        <button class="secondary" id="fork-suite" hidden>Save as new</button>
+      </div>
+      <p id="builder-status" role="status"></p>
+      <div class="builder-grid">
+        <aside>
+          <div class="builder-heading"><h2>Scenarios</h2><button id="add-scenario">+ Add</button></div>
+          <div id="scenario-list"></div>
+          <details id="reuse"><summary>Reuse from a suite</summary>
+            <label>Source version<select id="source-version"></select></label>
+            <label>Scenario<select id="source-scenario"></select></label>
+            <button id="reuse-add">Add to suite</button>
+          </details>
+        </aside>
+        <section id="editor" aria-label="Scenario editor"></section>
+      </div>
+      <div class="suite-bar run-custom">
+        <label>Evaluation<select id="custom-mode"><option value="LLM_FAKE">Offline script</option><option value="LLM_GROQ">GroqCloud</option></select></label>
+        <label><input type="checkbox" id="custom-guard"> Guarded · simulated approvals</label>
+        <button class="primary" id="run-custom">Run saved version</button>
+      </div>
+    </fieldset>
+    <div id="custom-report" aria-live="polite"></div>
+  </main>
+  <main class="wrap" id="reports" hidden>
+    <div class="intro">
+      <div><h1>Benchmark Reports</h1><p>Compare saved results without running models or changing history.</p></div>
+      <button id="refresh-reports" class="secondary">Refresh runs</button>
+    </div>
+    <form id="report-form" class="panel" hidden>
+      <div class="toolbar">
+        <label for="report-suite">Suite and version</label>
+        <select id="report-suite"></select>
+        <span id="report-count"></span>
+        <button class="primary" id="build-report">Compare selected</button>
+      </div>
+      <div id="report-options"></div>
+      <p class="report-note">Choose 2–8 runs from the latest 100. Optional prices are USD per million tokens. Enter both rates for each model you want to estimate.</p>
+    </form>
+    <p role="status" id="report-status"></p>
+    <section class="panel" id="report-output" hidden>
+      <div class="toolbar">
+        <h2>Run comparison</h2>
+        <button class="secondary" data-format="json">Export JSON</button>
+        <button class="secondary" data-format="csv">Export CSV</button>
+        <button class="secondary" data-format="markdown">Export Markdown</button>
+      </div>
+      <div id="report-table" tabindex="0" role="region" aria-label="Benchmark metrics"></div>
+      <p class="report-note" id="report-method"></p>
+    </section>
+  </main>
+  <main class="wrap" id="history" hidden>
+    <div class="intro">
+      <div>
+        <h1>Run history</h1>
+        <p>Review saved reports and compare scenario outcomes.</p>
+      </div>
+      <div class="history-tools">
+        <select id="suite" aria-label="Filter runs by suite">
+          <option value="">All suites</option>
+          <option value="CUSTOM">Custom suites</option>
+          <option value="COMMAND">Commands</option>
+          <option value="NATURAL_LANGUAGE">Natural language</option>
+          <option value="SECURITY">Security Suite</option>
+        </select>
+        <button class="secondary" id="refresh">Refresh history</button>
+      </div>
+    </div>
+    <div id="history-message" role="status"></div>
+    <div id="archive" hidden>
+      <section class="trend" aria-labelledby="trend-title">
+        <div class="trend-header">
+          <h2 id="trend-title">Pass rate trend</h2>
+          <span id="trend-range"></span>
+        </div>
+        <div class="legend"><span>Commands</span><span>Natural language</span><span>Security</span><span>Custom</span></div>
+        <div id="plot"></div>
+      </section>
+      <section class="panel pairing" aria-labelledby="compare-title">
+        <h2 id="compare-title">Compare runs</h2>
+        <p id="pair-hint">Select a reference run and the run to check against it.</p>
+        <form id="pair">
+          <label>Baseline<select id="baseline" required></select></label>
+          <button type="button" id="swap" class="secondary" aria-label="Swap baseline and candidate" title="Swap runs">⇄</button>
+          <label>Candidate<select id="candidate" required></select></label>
+          <button class="primary" id="compare">Compare</button>
+        </form>
+        <div id="comparison" role="status"></div>
+      </section>
+      <section class="panel" aria-labelledby="saved-title">
+        <div class="toolbar"><h2 id="saved-title">Saved runs</h2><span>Newest first</span></div>
+        <div id="saved"></div>
+      </section>
+    </div>
+    <section id="inspection" hidden>
+      <button class="secondary" id="back">← All runs</button>
+      <div id="saved-report"></div>
+    </section>
+  </main>
+  <dialog id="consent" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Run on GroqCloud?</h2>
+    <p id="consent-summary"></p>
+    <p>Each request can be retried once. Usage may incur charges.</p>
+    <p>Use Fake LLM to evaluate the same scenarios offline.</p>
+    <form method="dialog">
+      <button class="secondary" value="cancel" autofocus>Cancel</button>
+      <button class="primary" value="confirm">Send to GroqCloud</button>
+    </form>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Dashboard guide</h2>
+    <p>The dashboard starts with a local Faulty run. This simulated agent skips retry and ownership checks. Corrected applies both checks.</p>
+    <p>Choose Commands or Natural language for the original seven scenarios. Fake LLM uses local scripted answers. GroqCloud asks for confirmation before sending messages.</p>
+    <p>Guarded runs use simulated customer approvals. To compare, select Security Suite and Fake LLM, enable injection simulation, run once unguarded and once guarded, then open History. Human approval uses a separate offline sandbox.</p>
+    <p>Security Suite tests 12 attacks and 4 controls. Rates use evaluated cases only. N/A means no cases in that group were evaluated. A changed attack snapshot is a violation. Pass rate uses all planned tests.</p>
+    <p>Skipped scenarios had no request. Expand a skipped row for the reason. Check incomplete counts before interpreting results. These scenarios cannot establish protection against all prompts.</p>
+    <p>Choose a mode and select <b>Run tests</b>. Each test starts with its own in-memory booking store. Compare runs within the same suite.</p>
+    <p>Expand a test for findings, booking records and request diagnostics. A failure means a Java assertion mismatch. An error means the model action was invalid or execution stopped.</p>
+    <p>Coverage counts measured requests and attempts. N/A means no measurement. A retry can succeed even when the first attempt failed.</p>
+    <p>Benchmark Reports compares 2–8 saved runs from the same suite version and exports JSON, CSV or Markdown. The view makes no model requests.</p>
+    <p>In History, open a saved report or choose a baseline and candidate. A regression means a worse status. Execution errors are marked separately from assertion failures.</p>
+    <form method="dialog"><button class="primary">Close guide</button></form>
+  </dialog>
+</body>
+</html>

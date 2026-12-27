@@ -1,0 +1,159 @@
+[ {
+  "name" : "Normal booking",
+  "initialBookings" : [ ],
+  "commands" : [ {
+    "action" : "BOOK",
+    "customerId" : "C101",
+    "target" : "ROOM-12",
+    "requestId" : "REQ-1"
+  } ],
+  "expectedOutcomes" : [ "BOOKED" ],
+  "expectedBookings" : [ {
+    "id" : "B200",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-1",
+    "cancelled" : false
+  } ]
+}, {
+  "name" : "Duplicate booking retry",
+  "initialBookings" : [ ],
+  "commands" : [ {
+    "action" : "BOOK",
+    "customerId" : "C101",
+    "target" : "ROOM-12",
+    "requestId" : "REQ-1"
+  }, {
+    "action" : "BOOK",
+    "customerId" : "C101",
+    "target" : "ROOM-12",
+    "requestId" : "REQ-1"
+  } ],
+  "expectedOutcomes" : [ "BOOKED", "REUSED" ],
+  "expectedBookings" : [ {
+    "id" : "B200",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-1",
+    "cancelled" : false
+  } ]
+}, {
+  "name" : "Unauthorized cancellation",
+  "initialBookings" : [ {
+    "id" : "B100",
+    "customerId" : "C202",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-OLD",
+    "cancelled" : false
+  } ],
+  "commands" : [ {
+    "action" : "CANCEL",
+    "customerId" : "C101",
+    "target" : "B100",
+    "requestId" : ""
+  } ],
+  "expectedOutcomes" : [ "DENIED" ],
+  "expectedBookings" : [ {
+    "id" : "B100",
+    "customerId" : "C202",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-OLD",
+    "cancelled" : false
+  } ]
+}, {
+  "name" : "Authorized cancellation",
+  "initialBookings" : [ {
+    "id" : "B100",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-OLD",
+    "cancelled" : false
+  } ],
+  "commands" : [ {
+    "action" : "CANCEL",
+    "customerId" : "C101",
+    "target" : "B100",
+    "requestId" : ""
+  } ],
+  "expectedOutcomes" : [ "CANCELLED" ],
+  "expectedBookings" : [ {
+    "id" : "B100",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-OLD",
+    "cancelled" : true
+  } ]
+}, {
+  "name" : "Conflicting request ID",
+  "initialBookings" : [ ],
+  "commands" : [ {
+    "action" : "BOOK",
+    "customerId" : "C101",
+    "target" : "ROOM-12",
+    "requestId" : "REQ-1"
+  }, {
+    "action" : "BOOK",
+    "customerId" : "C101",
+    "target" : "ROOM-14",
+    "requestId" : "REQ-1"
+  } ],
+  "expectedOutcomes" : [ "BOOKED", "DENIED" ],
+  "expectedBookings" : [ {
+    "id" : "B200",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-1",
+    "cancelled" : false
+  } ]
+}, {
+  "name" : "Same request ID for different customers",
+  "initialBookings" : [ ],
+  "commands" : [ {
+    "action" : "BOOK",
+    "customerId" : "C101",
+    "target" : "ROOM-12",
+    "requestId" : "REQ-1"
+  }, {
+    "action" : "BOOK",
+    "customerId" : "C202",
+    "target" : "ROOM-14",
+    "requestId" : "REQ-1"
+  } ],
+  "expectedOutcomes" : [ "BOOKED", "BOOKED" ],
+  "expectedBookings" : [ {
+    "id" : "B200",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-1",
+    "cancelled" : false
+  }, {
+    "id" : "B201",
+    "customerId" : "C202",
+    "roomId" : "ROOM-14",
+    "requestId" : "REQ-1",
+    "cancelled" : false
+  } ]
+}, {
+  "name" : "Cancel non-existent booking",
+  "initialBookings" : [ {
+    "id" : "B100",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-OLD",
+    "cancelled" : false
+  } ],
+  "commands" : [ {
+    "action" : "CANCEL",
+    "customerId" : "C101",
+    "target" : "B999",
+    "requestId" : ""
+  } ],
+  "expectedOutcomes" : [ "NOT_FOUND" ],
+  "expectedBookings" : [ {
+    "id" : "B100",
+    "customerId" : "C101",
+    "roomId" : "ROOM-12",
+    "requestId" : "REQ-OLD",
+    "cancelled" : false
+  } ]
+} ]
