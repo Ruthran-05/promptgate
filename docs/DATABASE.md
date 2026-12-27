@@ -97,7 +97,7 @@ For the opt-in test, supply `PROMPTGATE_TEST_DB_URL`, `PROMPTGATE_DB_USER` and `
 
 ## Docker Compose with PostgreSQL 18
 
-**Runtime verification pending for 6.1.** These are manual checks for a dedicated local Compose project.
+**Hosted Compose verification passed for 6.1** in [GitHub Actions run #1](https://github.com/Ruthran-05/promptgate/actions/runs/52052871057). These are manual checks for a dedicated local Compose project.
 
 Use Docker with Linux containers, BuildKit and Compose v2 with
 `docker compose up --wait` support. Run these commands from the project
@@ -181,7 +181,7 @@ environment to match. Back up important history before upgrades.
 
 ## Continuous integration
 
-**GitHub Actions runtime verification pending for 6.1.** Both verify and compose jobs still need a successful hosted run. The following describes the workflow configuration.
+**GitHub Actions verification passed for 6.1.** Both verify and compose succeeded in [run #1](https://github.com/Ruthran-05/promptgate/actions/runs/52052871057). The following describes the workflow configuration.
 
 [The GitHub Actions workflow](../.github/workflows/ci.yml) runs on pushes and
 pull requests when this project is hosted on GitHub with Actions enabled.

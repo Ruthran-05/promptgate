@@ -1,6 +1,6 @@
 # Security review
 
-**Scope for 6.1** covers local configuration, HTTP routes, model boundaries, reporting, the Windows launcher, build inputs, Compose and CI source. This is a source review and local functional check. Dependency vulnerability auditing, penetration testing, live provider testing and hosted infrastructure verification remain outside this evidence.
+**Scope for 6.1** covers local configuration, HTTP routes, model boundaries, reporting, the Windows launcher, build inputs, Compose and CI source. This is a source review and local functional check; GitHub Actions also verified the build, tests and disposable Compose environment. Dependency vulnerability auditing, penetration testing, live provider testing and production infrastructure verification remain outside this evidence.
 
 ## Findings and residual risks
 
@@ -23,7 +23,7 @@ Startup sends no Groq request. With the optional key enabled, review messages in
 
 ## Before any public deployment
 
-Keep the current release private. A public version would need the following changes.
+Public source distribution is distinct from public application deployment. The source may be shared after a credential review; keep every running instance private and loopback-bound. A publicly hosted version would need the following changes.
 
 1. Terminate HTTPS and authenticate every dashboard and API caller with a trusted identity provider. Validate sessions or token signatures, issuer, audience and expiry on the server.
 2. Deny access by default. Check ownership and role for each suite, report, export, approval and provider operation. Bind approval to the authenticated user and exact action. Separate permission to spend provider credits.

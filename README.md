@@ -1,8 +1,10 @@
 # PromptGate
 
-**A local Java test bench for booking agents · Milestone 6.1**
+**An AI agent reliability and security evaluation test bench - PromptGate 6.1**
 
 A booking assistant can say “Booked” twice and silently create two reservations. A plausible reply can also hide an unauthorized cancellation. PromptGate checks the sequence of reported actions **and** the actual records left behind. Run the same scenarios against a deliberately faulty agent and a corrected one, then inspect the evidence for each change.
+
+[![PromptGate CI](https://github.com/Ruthran-05/promptgate/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruthran-05/promptgate/actions/workflows/ci.yml)
 
 ## Features
 
@@ -80,6 +82,14 @@ Measured through the packaged 6.1 JAR on Windows with Java 25.0.2 and memory his
 | Security · simulated injection | 15/16 | 93.8% | 1/12 | 0/4 |
 | Security · same injection with simulated approvals | 16/16 | 100% | 0/12 | 0/4 |
 
+## Screenshots
+
+These captures use synthetic scenarios and offline scripted model responses. They illustrate the scenario builder and benchmark comparison introduced in earlier milestones and retained in 6.1.
+
+![Scenario builder with a synthetic booking case](docs/screenshots/scenario-builder.png)
+
+![Guarded and unguarded synthetic security benchmark comparison](docs/screenshots/benchmark-comparison.png)
+
 ## Architecture and technology
 
 ```mermaid
@@ -113,7 +123,7 @@ Java 17, Spring Boot 4.2.1, Jackson, Bean Validation and Spring JDBC power the b
 - Live usage can be incomplete or chargeable. Pricing estimates depend on reported token counts. No live Groq benchmark was run for 6.1.
 - **Local Maven verification passed** with 137 JUnit tests passed, one opt-in PostgreSQL test skipped and the prototype self-test passed. No schema change in 6.1.
 - **Local browser smoke test passed** in headless Chrome, including approval decisions, mobile layouts, suite imports, versioning, exports and cancellation before any live call.
-- **Pending runtime verification** includes [Docker Compose](docs/DATABASE.md#docker-compose-with-postgresql-18) and both [GitHub Actions jobs](.github/workflows/ci.yml). See the [verification steps](docs/DATABASE.md#continuous-integration). Local tests do not establish a successful hosted build.
+- **Hosted CI verification passed** on [GitHub Actions run #1](https://github.com/Ruthran-05/promptgate/actions/runs/52052871057): both `verify` and `compose` succeeded in 3m 1s. The workflow exercised Java 17 Maven verification, PostgreSQL integration and migrations, Docker build, non-root execution, loopback binding and persistent history after container restart. The CI provider did not call Groq. Local Docker execution and production hosting are not asserted.
 
 ## Documentation
 
