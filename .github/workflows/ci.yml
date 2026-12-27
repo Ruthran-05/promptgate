@@ -1,0 +1,79 @@
+name: PromptGate CI
+
+'on':
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GROQ_API_KEY: ""
+  PROMPTGATE_CONTAINER_GROQ_KEY: ""
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Verify offline scenarios and PostgreSQL migrations
+        env:
+          POSTGRES_DB: promptgate_test
+          POSTGRES_USER: promptgate_test
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          db=$(docker run --rm --detach --publish 127.0.0.1::5432 \
+            --env POSTGRES_USER --env POSTGRES_PASSWORD --env POSTGRES_DB postgres:18)
+          trap 'docker stop "$db" >/dev/null' EXIT
+          timeout 90 bash -c 'until docker exec "$1" pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do sleep 2; done' _ "$db"
+          port=$(docker port "$db" 5432/tcp | cut -d: -f2)
+          export PROMPTGATE_TEST_DB_URL="jdbc:postgresql://127.0.0.1:$port/$POSTGRES_DB"
+          export PROMPTGATE_DB_USER="$POSTGRES_USER"
+          export PROMPTGATE_DB_PASSWORD="$POSTGRES_PASSWORD"
+          mvn --batch-mode --no-transfer-progress verify
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          report = ET.parse("target/surefire-reports/TEST-dev.promptgate.RunPersistenceTest.xml")
+          test = report.find(".//testcase[@name='postgresMigrationRoundTripAndRollback']")
+          if test is None or test.find("skipped") is not None:
+              raise SystemExit("PostgreSQL integration test did not run")
+          PY
+
+  compose:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check non-root startup and persistent history in a disposable Compose project
+        env:
+          COMPOSE_PROJECT_NAME: promptgate-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          PROMPTGATE_DB_USER: promptgate_ci
+          PROMPTGATE_PORT: "18080"
+        run: |
+          set -euo pipefail
+          export PROMPTGATE_DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$PROMPTGATE_DB_PASSWORD"
+          docker compose config --quiet
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --build --wait --wait-timeout 180
+          test "$(docker compose exec -T promptgate id -u)" = 10001
+          test "$(docker compose port promptgate 8080)" = "127.0.0.1:$PROMPTGATE_PORT"
+          api="http://127.0.0.1:$PROMPTGATE_PORT/api"
+          curl -fsS "$api/health" | jq -e '.status == "UP"'
+          id=$(curl -fsS -H 'Content-Type: application/json' -d '{"mode":"CORRECTED"}' "$api/runs" | jq -er '.id')
+          docker compose down
+          docker compose up --no-build --wait --wait-timeout 180
+          curl -fsS "$api/runs/$id" | jq -e --arg id "$id" '.id == $id and .mode == "CORRECTED"'
